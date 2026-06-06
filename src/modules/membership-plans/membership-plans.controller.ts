@@ -9,6 +9,7 @@ import {
   ParseUUIDPipe,
   Patch,
   Post,
+  Query,
   UseGuards,
 } from '@nestjs/common';
 import { ApiBearerAuth, ApiTags } from '@nestjs/swagger';
@@ -18,6 +19,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { MembershipPlansService } from './membership-plans.service';
 import { CreatePlanDto } from './dto/create-plan.dto';
 import { UpdatePlanDto } from './dto/update-plan.dto';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 @ApiTags('membership-plans')
 @ApiBearerAuth()
@@ -37,8 +39,8 @@ export class MembershipPlansController {
 
   @Roles('admin', 'receptionist', 'staff', 'member')
   @Get()
-  findAll() {
-    return this.membershipPlansService.getAll();
+  findAll(@Query() query: PaginationQueryDto) {
+    return this.membershipPlansService.getAll(query.page!, query.limit!);
   }
 
   @Roles('admin', 'receptionist', 'staff', 'member')

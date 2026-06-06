@@ -55,11 +55,27 @@ export class PaymentsRepository {
     return payment;
   }
 
-  async findByMember(memberId: string): Promise<Payment[]> {
-    return this.db
+  async findByMember(
+    memberId: string,
+    filters: { page: number; limit: number },
+  ) {
+    const where = [
+      eq(payments.memberId, memberId),
+      isNull(payments.deletedAt),
+    ] as Parameters<typeof and>;
+    const offset = (filters.page - 1) * filters.limit;
+    const rows = await this.db
       .select()
       .from(payments)
-      .where(and(eq(payments.memberId, memberId), isNull(payments.deletedAt)));
+      .where(and(...where))
+      .orderBy(sql`${payments.paidAt} desc`)
+      .limit(filters.limit)
+      .offset(offset);
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(payments)
+      .where(and(...where));
+    return { rows, total: countRows[0]?.count ?? 0 };
   }
 
   async getDailyRevenue(date: Date): Promise<number> {

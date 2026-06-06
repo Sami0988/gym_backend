@@ -17,11 +17,21 @@ export class NotificationsRepository {
     return row;
   }
 
-  async findAll(): Promise<Notification[]> {
-    return this.db
+  async findAll(filters: { page: number; limit: number }) {
+    const where = [isNull(notifications.deletedAt)] as Parameters<typeof and>;
+    const offset = (filters.page - 1) * filters.limit;
+    const rows = await this.db
       .select()
       .from(notifications)
-      .where(isNull(notifications.deletedAt));
+      .where(and(...where))
+      .orderBy(sql`${notifications.createdAt} desc`)
+      .limit(filters.limit)
+      .offset(offset);
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(notifications)
+      .where(and(...where));
+    return { rows, total: countRows[0]?.count ?? 0 };
   }
 
   async markAsSent(id: string): Promise<Notification> {

@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { DATABASE_TOKEN } from '../../database/providers/database.constants';
 import type { AppDatabase } from '../../database/providers/database.provider';
 import { salary, NewSalary, Salary } from '../../database/schema/salary.schema';
@@ -13,11 +13,24 @@ export class SalaryRepository {
     return row;
   }
 
-  async findByStaff(staffId: string): Promise<Salary[]> {
-    return this.db
+  async findByStaff(staffId: string, filters: { page: number; limit: number }) {
+    const where = [
+      eq(salary.staffId, staffId),
+      isNull(salary.deletedAt),
+    ] as Parameters<typeof and>;
+    const offset = (filters.page - 1) * filters.limit;
+    const rows = await this.db
       .select()
       .from(salary)
-      .where(and(eq(salary.staffId, staffId), isNull(salary.deletedAt)));
+      .where(and(...where))
+      .orderBy(sql`${salary.paidAt} desc`)
+      .limit(filters.limit)
+      .offset(offset);
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(salary)
+      .where(and(...where));
+    return { rows, total: countRows[0]?.count ?? 0 };
   }
 
   async findByMonth(month: number, year: number): Promise<Salary[]> {

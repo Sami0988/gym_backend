@@ -24,6 +24,7 @@ import { StaffService } from './staff.service';
 import { CreateStaffDto } from './dto/create-staff.dto';
 import { UpdateStaffDto } from './dto/update-staff.dto';
 import { RecordSalaryDto } from './dto/record-salary.dto';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 @ApiTags('staff')
 @ApiBearerAuth()
@@ -90,8 +91,15 @@ export class StaffController {
 
   @Roles('admin')
   @Get(':id/salary')
-  salaryHistory(@Param('id', ParseUUIDPipe) id: string) {
-    return this.staffService.getSalaryHistory(id);
+  salaryHistory(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Query() pagination: PaginationQueryDto,
+  ) {
+    return this.staffService.getSalaryHistory(
+      id,
+      pagination.page!,
+      pagination.limit!,
+    );
   }
 
   @Roles('admin')

@@ -8,6 +8,7 @@ import { CheckinDto } from './dto/checkin.dto';
 import { MembersRepository } from '../members/members.repository';
 import { QrService } from '../members/qr.service';
 import { Attendance } from '../../database/schema/attendance.schema';
+import { PaginatedResponse, paginated } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class AttendanceService {
@@ -66,19 +67,50 @@ export class AttendanceService {
     return this.attendanceRepository.checkout(today.id);
   }
 
-  async getTodayAttendance() {
-    return this.attendanceRepository.findAll({
-      page: 1,
-      limit: 200,
+  async list(filters: {
+    memberId?: string;
+    date?: Date;
+    page: number;
+    limit: number;
+  }): Promise<PaginatedResponse<Attendance>> {
+    const { rows, total } = await this.attendanceRepository.findAll(filters);
+    return paginated(rows, total, filters.page, filters.limit);
+  }
+
+  async getTodayAttendance(
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Attendance>> {
+    const { rows, total } = await this.attendanceRepository.findAll({
+      page,
+      limit,
       date: new Date(),
     });
+    return paginated(rows, total, page, limit);
   }
 
-  async getCurrentlyInside() {
-    return this.attendanceRepository.getCurrentlyInside();
+  async getCurrentlyInside(
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Attendance>> {
+    const { rows, total } = await this.attendanceRepository.findCurrentlyInside(
+      {
+        page,
+        limit,
+      },
+    );
+    return paginated(rows, total, page, limit);
   }
 
-  async getByMember(memberId: string) {
-    return this.attendanceRepository.getByMember(memberId);
+  async getByMember(
+    memberId: string,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Attendance>> {
+    const { rows, total } = await this.attendanceRepository.findByMember(
+      memberId,
+      { page, limit },
+    );
+    return paginated(rows, total, page, limit);
   }
 }

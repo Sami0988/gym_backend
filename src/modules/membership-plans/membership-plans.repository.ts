@@ -1,5 +1,5 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { DATABASE_TOKEN } from '../../database/providers/database.constants';
 import type { AppDatabase } from '../../database/providers/database.provider';
 import {
@@ -7,6 +7,11 @@ import {
   NewMembershipPlan,
   MembershipPlan,
 } from '../../database/schema/membership-plans.schema';
+
+export interface ListPlansFilters {
+  page: number;
+  limit: number;
+}
 
 @Injectable()
 export class MembershipPlansRepository {
@@ -20,11 +25,20 @@ export class MembershipPlansRepository {
     return plan;
   }
 
-  async findAll(): Promise<MembershipPlan[]> {
-    return this.db
+  async findAll(filters: ListPlansFilters) {
+    const where = [isNull(membershipPlans.deletedAt)] as Parameters<typeof and>;
+    const offset = (filters.page - 1) * filters.limit;
+    const rows = await this.db
       .select()
       .from(membershipPlans)
-      .where(isNull(membershipPlans.deletedAt));
+      .where(and(...where))
+      .limit(filters.limit)
+      .offset(offset);
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(membershipPlans)
+      .where(and(...where));
+    return { rows, total: countRows[0]?.count ?? 0 };
   }
 
   async findById(id: string): Promise<MembershipPlan | undefined> {

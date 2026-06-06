@@ -93,16 +93,29 @@ export class MembersRepository {
     return member;
   }
 
-  async getExpiringSoon(days: number): Promise<Member[]> {
+  async getExpiringSoon(
+    days: number,
+    filters: { page: number; limit: number } = { page: 1, limit: 20 },
+  ): Promise<{ rows: Member[]; total: number }> {
     const future = new Date();
     future.setDate(future.getDate() + days);
     const futureStr = future.toISOString().slice(0, 10);
-    return this.db
+    const where = [
+      isNull(members.deletedAt),
+      lte(members.expiryDate, futureStr),
+    ] as Parameters<typeof and>;
+    const offset = (filters.page - 1) * filters.limit;
+    const rows = await this.db
       .select()
       .from(members)
-      .where(
-        and(isNull(members.deletedAt), lte(members.expiryDate, futureStr)),
-      );
+      .where(and(...where))
+      .limit(filters.limit)
+      .offset(offset);
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(members)
+      .where(and(...where));
+    return { rows, total: countRows[0]?.count ?? 0 };
   }
 
   async expireOverdueMembers(): Promise<number> {

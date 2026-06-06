@@ -44,3 +44,5 @@ export const notificationTypeEnum = pgEnum('notification_type', [
 ]);
 
 export const languageEnum = pgEnum('language', ['en', 'am']);
+
+export const genderEnum = pgEnum('gender', ['male', 'female', 'other']);

@@ -76,16 +76,23 @@ export class InventoryRepository {
     return row;
   }
 
-  async getMaintenanceDue(): Promise<InventoryItem[]> {
+  async getMaintenanceDue(filters: { page: number; limit: number }) {
     const today = new Date().toISOString().slice(0, 10);
-    return this.db
+    const where = [
+      isNull(inventory.deletedAt),
+      lte(inventory.nextMaintenanceDate, today),
+    ] as Parameters<typeof and>;
+    const offset = (filters.page - 1) * filters.limit;
+    const rows = await this.db
       .select()
       .from(inventory)
-      .where(
-        and(
-          isNull(inventory.deletedAt),
-          lte(inventory.nextMaintenanceDate, today),
-        ),
-      );
+      .where(and(...where))
+      .limit(filters.limit)
+      .offset(offset);
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(inventory)
+      .where(and(...where));
+    return { rows, total: countRows[0]?.count ?? 0 };
   }
 }

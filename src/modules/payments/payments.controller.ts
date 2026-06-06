@@ -18,6 +18,7 @@ import { PaymentsService } from './payments.service';
 import { CreatePaymentDto } from './dto/create-payment.dto';
 import { ListPaymentsQueryDto } from './dto/list-payments.dto';
 import { RevenueQueryDto } from './dto/revenue-query.dto';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 @ApiTags('payments')
 @ApiBearerAuth()
@@ -72,8 +73,15 @@ export class PaymentsController {
 
   @Roles('admin', 'receptionist')
   @Get('member/:memberId')
-  byMember(@Param('memberId', ParseUUIDPipe) memberId: string) {
-    return this.paymentsService.getByMember(memberId);
+  byMember(
+    @Param('memberId', ParseUUIDPipe) memberId: string,
+    @Query() pagination: PaginationQueryDto,
+  ) {
+    return this.paymentsService.getByMember(
+      memberId,
+      pagination.page!,
+      pagination.limit!,
+    );
   }
 
   @Roles('admin', 'receptionist')

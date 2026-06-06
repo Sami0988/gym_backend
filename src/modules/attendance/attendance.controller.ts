@@ -17,6 +17,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { AttendanceService } from './attendance.service';
 import { CheckinDto } from './dto/checkin.dto';
 import { ListAttendanceQueryDto } from './dto/list-attendance.dto';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 @ApiTags('attendance')
 @ApiBearerAuth()
@@ -41,25 +42,43 @@ export class AttendanceController {
 
   @Roles('admin', 'receptionist')
   @Get('today')
-  today() {
-    return this.attendanceService.getTodayAttendance();
+  today(@Query() pagination: PaginationQueryDto) {
+    return this.attendanceService.getTodayAttendance(
+      pagination.page!,
+      pagination.limit!,
+    );
   }
 
   @Roles('admin', 'receptionist')
   @Get('inside')
-  inside() {
-    return this.attendanceService.getCurrentlyInside();
+  inside(@Query() pagination: PaginationQueryDto) {
+    return this.attendanceService.getCurrentlyInside(
+      pagination.page!,
+      pagination.limit!,
+    );
   }
 
   @Roles('admin', 'receptionist')
   @Get('member/:memberId')
-  byMember(@Param('memberId', ParseUUIDPipe) memberId: string) {
-    return this.attendanceService.getByMember(memberId);
+  byMember(
+    @Param('memberId', ParseUUIDPipe) memberId: string,
+    @Query() pagination: PaginationQueryDto,
+  ) {
+    return this.attendanceService.getByMember(
+      memberId,
+      pagination.page!,
+      pagination.limit!,
+    );
   }
 
   @Roles('admin', 'receptionist')
   @Get()
   list(@Query() query: ListAttendanceQueryDto) {
-    return this.attendanceService.getTodayAttendance();
+    return this.attendanceService.list({
+      memberId: query.memberId,
+      date: query.date,
+      page: query.page ?? 1,
+      limit: query.limit ?? 20,
+    });
   }
 }

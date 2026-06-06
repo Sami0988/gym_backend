@@ -37,6 +37,8 @@ export class MembersService {
       fullName: dto.fullName,
       phone: dto.phone,
       email: dto.email?.toLowerCase() ?? null,
+      gender: dto.gender ?? null,
+      dateOfBirth: dto.dateOfBirth ?? null,
       membershipPlanId: dto.membershipPlanId,
       emergencyContact: dto.emergencyContact ?? null,
       emergencyPhone: dto.emergencyPhone ?? null,
@@ -65,6 +67,10 @@ export class MembersService {
       ...(dto.phone !== undefined && { phone: dto.phone }),
       ...(dto.email !== undefined && {
         email: dto.email ? dto.email.toLowerCase() : null,
+      }),
+      ...(dto.gender !== undefined && { gender: dto.gender ?? null }),
+      ...(dto.dateOfBirth !== undefined && {
+        dateOfBirth: dto.dateOfBirth ?? null,
       }),
       ...(dto.membershipPlanId !== undefined && {
         membershipPlanId: dto.membershipPlanId,

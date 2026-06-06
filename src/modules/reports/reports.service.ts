@@ -1,14 +1,19 @@
 import { Inject, Injectable } from '@nestjs/common';
-import { eq, gte, lte, sql } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { DATABASE_TOKEN } from '../../database/providers/database.constants';
 import type { AppDatabase } from '../../database/providers/database.provider';
-import { members } from '../../database/schema/members.schema';
+import { members, Member } from '../../database/schema/members.schema';
 import { payments } from '../../database/schema/payments.schema';
 import { attendance } from '../../database/schema/attendance.schema';
+import { PaginatedResponse, paginated } from '../../common/dto/pagination.dto';
+import { MembersRepository } from '../members/members.repository';
 
 @Injectable()
 export class ReportsService {
-  constructor(@Inject(DATABASE_TOKEN) private readonly db: AppDatabase) {}
+  constructor(
+    @Inject(DATABASE_TOKEN) private readonly db: AppDatabase,
+    private readonly membersRepository: MembersRepository,
+  ) {}
 
   async getTotalActiveMembers(): Promise<number> {
     const result = await this.db
@@ -18,11 +23,16 @@ export class ReportsService {
     return result[0]?.count ?? 0;
   }
 
-  async getExpiringSoon(days: number) {
-    return this.db
-      .select()
-      .from(members)
-      .where(sql`${members.expiryDate} <= (current_date + ${days}::int)`);
+  async getExpiringSoon(
+    days: number,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Member>> {
+    const { rows, total } = await this.membersRepository.getExpiringSoon(days, {
+      page,
+      limit,
+    });
+    return paginated(rows, total, page, limit);
   }
 
   async getRevenueComparison(month: number, year: number) {
@@ -65,8 +75,14 @@ export class ReportsService {
     return rows[0] ?? null;
   }
 
-  async getAttendanceTrends(startDate: Date, endDate: Date) {
-    return this.db
+  async getAttendanceTrends(
+    startDate: Date,
+    endDate: Date,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<{ day: string; count: number }>> {
+    const offset = (page - 1) * limit;
+    const baseQuery = this.db
       .select({
         day: sql<string>`date_trunc('day', ${attendance.checkInTime})::date::text`,
         count: sql<number>`count(*)::int`,
@@ -76,6 +92,18 @@ export class ReportsService {
         sql`${attendance.checkInTime} >= ${startDate} and ${attendance.checkInTime} <= ${endDate}`,
       )
       .groupBy(sql`date_trunc('day', ${attendance.checkInTime})`);
+    const rows = await baseQuery.limit(limit).offset(offset);
+    const countRows = await this.db
+      .select({
+        count: sql<number>`count(*)::int`,
+      })
+      .from(attendance)
+      .where(
+        sql`${attendance.checkInTime} >= ${startDate} and ${attendance.checkInTime} <= ${endDate}`,
+      )
+      .groupBy(sql`date_trunc('day', ${attendance.checkInTime})`);
+    const total = countRows.length;
+    return paginated(rows, total, page, limit);
   }
 
   async exportMembersCsv(): Promise<string> {
@@ -85,12 +113,15 @@ export class ReportsService {
         fullName: members.fullName,
         phone: members.phone,
         email: members.email,
+        gender: members.gender,
+        dateOfBirth: members.dateOfBirth,
         status: members.status,
         joinDate: members.joinDate,
         expiryDate: members.expiryDate,
       })
       .from(members);
-    const header = 'id,fullName,phone,email,status,joinDate,expiryDate\n';
+    const header =
+      'id,fullName,phone,email,gender,dateOfBirth,status,joinDate,expiryDate\n';
     const body = rows
       .map((r) =>
         [
@@ -98,6 +129,8 @@ export class ReportsService {
           r.fullName,
           r.phone,
           r.email ?? '',
+          r.gender ?? '',
+          r.dateOfBirth ?? '',
           r.status,
           r.joinDate,
           r.expiryDate ?? '',

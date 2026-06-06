@@ -3,6 +3,7 @@ import { MembershipPlansRepository } from './membership-plans.repository';
 import { CreatePlanDto } from './dto/create-plan.dto';
 import { UpdatePlanDto } from './dto/update-plan.dto';
 import { MembershipPlan } from '../../database/schema/membership-plans.schema';
+import { PaginatedResponse, paginated } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class MembershipPlansService {
@@ -18,8 +19,12 @@ export class MembershipPlansService {
     });
   }
 
-  async getAll(): Promise<MembershipPlan[]> {
-    return this.plansRepository.findAll();
+  async getAll(
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<MembershipPlan>> {
+    const { rows, total } = await this.plansRepository.findAll({ page, limit });
+    return paginated(rows, total, page, limit);
   }
 
   async getById(id: string): Promise<MembershipPlan> {

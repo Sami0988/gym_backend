@@ -12,6 +12,7 @@ import { Staff } from '../../database/schema/staff.schema';
 import { StaffAttendance } from '../../database/schema/staff-attendance.schema';
 import { Salary } from '../../database/schema/salary.schema';
 import { StorageService } from '../../common/storage/storage.service';
+import { PaginatedResponse, paginated } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class StaffService {
@@ -98,9 +99,17 @@ export class StaffService {
     });
   }
 
-  async getSalaryHistory(staffId: string): Promise<Salary[]> {
+  async getSalaryHistory(
+    staffId: string,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Salary>> {
     await this.getById(staffId);
-    return this.salaryRepository.findByStaff(staffId);
+    const { rows, total } = await this.salaryRepository.findByStaff(staffId, {
+      page,
+      limit,
+    });
+    return paginated(rows, total, page, limit);
   }
 
   async uploadPhoto(

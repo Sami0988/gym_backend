@@ -7,7 +7,7 @@ import {
   uuid,
   varchar,
 } from 'drizzle-orm/pg-core';
-import { memberStatusEnum } from './enums';
+import { genderEnum, memberStatusEnum } from './enums';
 import { users } from './users.schema';
 import { membershipPlans } from './membership-plans.schema';
 import { deletedAt } from './_columns';
@@ -22,6 +22,8 @@ export const members = pgTable('members', {
   fullName: varchar('full_name', { length: 150 }).notNull(),
   phone: varchar('phone', { length: 30 }).notNull(),
   email: varchar('email', { length: 255 }),
+  gender: genderEnum('gender'),
+  dateOfBirth: date('date_of_birth'),
   photoUrl: text('photo_url'),
   emergencyContact: varchar('emergency_contact', { length: 150 }),
   emergencyPhone: varchar('emergency_phone', { length: 30 }),

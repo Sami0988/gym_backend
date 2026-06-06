@@ -11,6 +11,7 @@ import type { AppDatabase } from '../../database/providers/database.provider';
 import { members } from '../../database/schema/members.schema';
 import { payments } from '../../database/schema/payments.schema';
 import { notifications } from '../../database/schema/notifications.schema';
+import { PaginatedResponse, paginated } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class PaymentsService {
@@ -89,8 +90,16 @@ export class PaymentsService {
     return payment;
   }
 
-  async getByMember(memberId: string): Promise<Payment[]> {
-    return this.paymentsRepository.findByMember(memberId);
+  async getByMember(
+    memberId: string,
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Payment>> {
+    const { rows, total } = await this.paymentsRepository.findByMember(
+      memberId,
+      { page, limit },
+    );
+    return paginated(rows, total, page, limit);
   }
 
   generateReceiptNumber(): string {

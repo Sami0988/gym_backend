@@ -19,6 +19,7 @@ import { Roles } from '../auth/decorators/roles.decorator';
 import { InventoryService } from './inventory.service';
 import { CreateEquipmentDto } from './dto/create-equipment.dto';
 import { UpdateEquipmentDto } from './dto/update-equipment.dto';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 @ApiTags('inventory')
 @ApiBearerAuth()
@@ -52,8 +53,11 @@ export class InventoryController {
 
   @Roles('admin', 'receptionist')
   @Get('maintenance/due')
-  maintenance() {
-    return this.inventoryService.getMaintenanceDue();
+  maintenance(@Query() pagination: PaginationQueryDto) {
+    return this.inventoryService.getMaintenanceDue(
+      pagination.page!,
+      pagination.limit!,
+    );
   }
 
   @Roles('admin', 'receptionist')

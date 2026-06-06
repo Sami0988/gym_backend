@@ -10,6 +10,7 @@ import { DATABASE_TOKEN } from '../../database/providers/database.constants';
 import type { AppDatabase } from '../../database/providers/database.provider';
 import { members } from '../../database/schema/members.schema';
 import { MailService } from '../../common/mail/mail.service';
+import { PaginatedResponse, paginated } from '../../common/dto/pagination.dto';
 
 export interface LogNotificationInput {
   title: string;
@@ -44,7 +45,8 @@ export class NotificationsService {
   @Cron(CronExpression.EVERY_DAY_AT_8AM)
   async sendExpiryReminders(): Promise<void> {
     try {
-      const expiring = await this.membersRepository.getExpiringSoon(3);
+      const { rows: expiring } =
+        await this.membersRepository.getExpiringSoon(3);
       for (const member of expiring) {
         const notification = await this.logNotification({
           title: 'Membership expiring soon',
@@ -104,17 +106,26 @@ export class NotificationsService {
     });
   }
 
-  async listAll(): Promise<Notification[]> {
-    return this.notificationsRepository.findAll();
+  async listAll(
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<Notification>> {
+    const { rows, total } = await this.notificationsRepository.findAll({
+      page,
+      limit,
+    });
+    return paginated(rows, total, page, limit);
   }
 
   async dispatchAfterCommit(
     notificationId: string,
     member: Member,
   ): Promise<void> {
-    const notification = await this.notificationsRepository
-      .findAll()
-      .then((rows) => rows.find((r) => r.id === notificationId));
+    const { rows } = await this.notificationsRepository.findAll({
+      page: 1,
+      limit: 1000,
+    });
+    const notification = rows.find((r) => r.id === notificationId);
     if (!notification) return;
     await this.dispatchEmail(notification, member);
   }

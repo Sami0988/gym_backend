@@ -5,6 +5,7 @@ import { JwtAuthGuard } from '../auth/guards/jwt-auth.guard';
 import { RolesGuard } from '../auth/guards/roles.guard';
 import { Roles } from '../auth/decorators/roles.decorator';
 import { ReportsService } from './reports.service';
+import { PaginationQueryDto } from '../../common/dto/pagination.dto';
 
 @ApiTags('reports')
 @ApiBearerAuth()
@@ -21,8 +22,12 @@ export class ReportsController {
 
   @Roles('admin')
   @Get('members/expiring')
-  expiring(@Query('days') days = '7') {
-    return this.reportsService.getExpiringSoon(parseInt(days, 10) || 7);
+  expiring(@Query('days') days = '7', @Query() pagination: PaginationQueryDto) {
+    return this.reportsService.getExpiringSoon(
+      parseInt(days, 10) || 7,
+      pagination.page!,
+      pagination.limit!,
+    );
   }
 
   @Roles('admin')
@@ -44,14 +49,20 @@ export class ReportsController {
   @Roles('admin')
   @Get('attendance/trends')
   trends(
-    @Query('startDate') startDate?: string,
-    @Query('endDate') endDate?: string,
+    @Query('startDate') startDate: string | undefined,
+    @Query('endDate') endDate: string | undefined,
+    @Query() pagination: PaginationQueryDto,
   ) {
     const end = endDate ? new Date(endDate) : new Date();
     const start = startDate
       ? new Date(startDate)
       : new Date(end.getTime() - 30 * 24 * 60 * 60 * 1000);
-    return this.reportsService.getAttendanceTrends(start, end);
+    return this.reportsService.getAttendanceTrends(
+      start,
+      end,
+      pagination.page!,
+      pagination.limit!,
+    );
   }
 
   @Roles('admin')

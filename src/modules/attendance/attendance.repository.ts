@@ -78,21 +78,44 @@ export class AttendanceRepository {
     return { rows, total: countRows[0]?.count ?? 0 };
   }
 
-  async getCurrentlyInside(): Promise<Attendance[]> {
-    return this.db
+  async findCurrentlyInside(filters: { page: number; limit: number }) {
+    const where = [
+      isNull(attendance.checkOutTime),
+      isNull(attendance.deletedAt),
+    ] as Parameters<typeof and>;
+    const offset = (filters.page - 1) * filters.limit;
+    const rows = await this.db
       .select()
       .from(attendance)
-      .where(
-        and(isNull(attendance.checkOutTime), isNull(attendance.deletedAt)),
-      );
+      .where(and(...where))
+      .limit(filters.limit)
+      .offset(offset);
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(attendance)
+      .where(and(...where));
+    return { rows, total: countRows[0]?.count ?? 0 };
   }
 
-  async getByMember(memberId: string): Promise<Attendance[]> {
-    return this.db
+  async findByMember(
+    memberId: string,
+    filters: { page: number; limit: number },
+  ) {
+    const where = [
+      eq(attendance.memberId, memberId),
+      isNull(attendance.deletedAt),
+    ] as Parameters<typeof and>;
+    const offset = (filters.page - 1) * filters.limit;
+    const rows = await this.db
       .select()
       .from(attendance)
-      .where(
-        and(eq(attendance.memberId, memberId), isNull(attendance.deletedAt)),
-      );
+      .where(and(...where))
+      .limit(filters.limit)
+      .offset(offset);
+    const countRows = await this.db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(attendance)
+      .where(and(...where));
+    return { rows, total: countRows[0]?.count ?? 0 };
   }
 }

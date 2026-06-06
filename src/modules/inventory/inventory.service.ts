@@ -6,6 +6,7 @@ import {
 import { CreateEquipmentDto } from './dto/create-equipment.dto';
 import { UpdateEquipmentDto } from './dto/update-equipment.dto';
 import { InventoryItem } from '../../database/schema/inventory.schema';
+import { PaginatedResponse, paginated } from '../../common/dto/pagination.dto';
 
 @Injectable()
 export class InventoryService {
@@ -55,7 +56,14 @@ export class InventoryService {
     return { deleted: true };
   }
 
-  async getMaintenanceDue(): Promise<InventoryItem[]> {
-    return this.inventoryRepository.getMaintenanceDue();
+  async getMaintenanceDue(
+    page: number,
+    limit: number,
+  ): Promise<PaginatedResponse<InventoryItem>> {
+    const { rows, total } = await this.inventoryRepository.getMaintenanceDue({
+      page,
+      limit,
+    });
+    return paginated(rows, total, page, limit);
   }
 }
